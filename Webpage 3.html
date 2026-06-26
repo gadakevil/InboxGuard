@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InboxGuard — AI Explanation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-900: #020818;
+      --blue-800: #060f2e;
+      --blue-700: #0a1a4a;
+      --blue-600: #0d2060;
+      --accent-bright: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-indigo: #6366f1;
+      --glass-bg: rgba(14, 30, 80, 0.45);
+      --glass-border: rgba(99, 141, 255, 0.18);
+      --glass-shine: rgba(147, 197, 253, 0.08);
+      --text-primary: #e2eaff;
+      --text-secondary: #8ba4d4;
+      --text-muted: #4a6399;
+      --risk-high: #f87171;
+      --risk-med: #fb923c;
+      --risk-low: #34d399;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--blue-900);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Ambient background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(59,130,246,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(99,102,241,0.14) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 40%, rgba(6,182,212,0.08) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Grid overlay ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent-indigo));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 20px rgba(59,130,246,0.4);
+    }
+
+    .logo-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #93c5fd, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border: 1px solid var(--glass-border);
+      padding: 7px 14px;
+      border-radius: 30px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .back-btn:hover { color: var(--text-primary); border-color: var(--accent-bright); }
+
+    /* ── Page title ── */
+    .page-title-block {
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+    }
+
+    .page-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .page-subtitle {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── Summary strip ── */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(147,197,253,0.3), transparent);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-value.red { color: var(--risk-high); }
+    .stat-value.orange { color: var(--risk-med); }
+    .stat-value.blue { color: var(--accent-bright); }
+
+    /* ── Email card ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--glass-border), transparent);
+    }
+
+    .email-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius-lg);
+      margin-bottom: 24px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .email-card:hover { border-color: rgba(99,141,255,0.35); }
+
+    /* risk stripe on left */
+    .email-card.high  { border-left: 3px solid var(--risk-high); }
+    .email-card.med   { border-left: 3px solid var(--risk-med); }
+    .email-card.low   { border-left: 3px solid var(--risk-low); }
+
+    .card-header {
+      padding: 20px 24px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .sender-avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'Space Grotesk', sans-serif;
+      flex-shrink: 0;
+    }
+
+    .avatar-red    { background: rgba(248,113,113,0.18); color: var(--risk-high); border: 1px solid rgba(248,113,113,0.3); }
+    .avatar-orange { background: rgba(251,146,60,0.18);  color: var(--risk-med);  border: 1px solid rgba(251,146,60,0.3); }
+    .avatar-green  { background: rgba(52,211,153,0.18);  color: var(--risk-low);  border: 1px solid rgba(52,211,153,0.3); }
+
+    .email-meta { flex: 1; min-width: 0; }
+
+    .email-subject {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .email-from {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .email-from span { color: var(--text-muted); }
+
+    .risk-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .risk-pct {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .risk-pct.high   { color: var(--risk-high); }
+    .risk-pct.med    { color: var(--risk-med); }
+    .risk-pct.low    { color: var(--risk-low); }
+
+    .risk-label-pill {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 30px;
+    }
+    .pill-high { background: rgba(248,113,113,0.15); color: var(--risk-high); border: 1px solid rgba(248,113,113,0.3); }
+    .pill-med  { background: rgba(251,146,60,0.15);  color: var(--risk-med);  border: 1px solid rgba(251,146,60,0.3); }
+    .pill-low  { background: rgba(52,211,153,0.15);  color: var(--risk-low);  border: 1px solid rgba(52,211,153,0.3); }
+
+    /* Risk bar */
+    .risk-bar-wrap {
+      padding: 14px 24px 0;
+    }
+
+    .risk-bar-track {
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .risk-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1s ease;
+    }
+
+    .fill-high { background: linear-gradient(90deg, #f87171, #fb923c); }
+    .fill-med  { background: linear-gradient(90deg, #fb923c, #fbbf24); }
+    .fill-low  { background: linear-gradient(90deg, #34d399, #06b6d4); }
+
+    /* AI Explanation body */
+    .card-body { padding: 20px 24px 24px; }
+
+    .ai-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+    }
+
+    .ai-dot {
+      width: 6px; height: 6px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .ai-explanation {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* Signals */
+    .signals-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .signals-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .signal-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 30px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text-secondary);
+    }
+
+    .signal-chip .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-red    { background: var(--risk-high); }
+    .dot-orange { background: var(--risk-med); }
+    .dot-green  { background: var(--risk-low); }
+    .dot-blue   { background: var(--accent-cyan); }
+
+    /* Divider inside card */
+    .card-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+      margin: 16px 0;
+    }
+
+    /* Actions row */
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-danger {
+      background: rgba(248,113,113,0.15);
+      color: var(--risk-high);
+      border: 1px solid rgba(248,113,113,0.3);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,0.28); }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); color: var(--text-primary); }
+
+    .btn-accent {
+      background: rgba(59,130,246,0.15);
+      color: #93c5fd;
+      border: 1px solid rgba(59,130,246,0.3);
+    }
+    .btn-accent:hover { background: rgba(59,130,246,0.28); }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 56px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    footer span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .summary-strip { grid-template-columns: 1fr 1fr; }
+      .card-header { flex-wrap: wrap; }
+      .risk-badge { flex-direction: row; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🛡️</div>
+      <span class="logo-text">InboxGuard</span>
+    </div>
+    <a class="back-btn" onclick="history.back()">
+      ← Dashboard
+    </a>
+  </header>
+
+  <!-- Page title -->
+  <div class="page-title-block">
+    <div class="eyebrow">AI Analysis · Webpage 3</div>
+    <h1 class="page-title">Suspicious Email Explanations</h1>
+    <p class="page-subtitle">Claude AI has reviewed the flagged emails from your inbox and generated a detailed risk breakdown for each one. Review the findings and take action.</p>
+  </div>
+
+  <!-- Summary strip -->
+  <div class="summary-strip">
+    <div class="stat-card">
+      <div class="stat-label">Emails Analysed</div>
+      <div class="stat-value blue">10</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Flagged Suspicious</div>
+      <div class="stat-value orange">3</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">High Risk</div>
+      <div class="stat-value red">1</div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── EMAIL 1 — HIGH ─────────────────── -->
+  <div class="section-label">High risk</div>
+
+  <div class="email-card high">
+    <div class="card-header">
+      <div class="sender-avatar avatar-red">SB</div>
+      <div class="email-meta">
+        <div class="email-subject">⚠️ Urgent: Your Account Has Been Compromised — Act Now</div>
+        <div class="email-from">security-billing@support-paypa1.com <span>· 2 hours ago</span></div>
+      </div>
+      <div class="risk-badge">
+        <div class="risk-pct high">94%</div>
+        <div class="risk-label-pill pill-high">High Risk</div>
+      </div>
+    </div>
+
+    <div class="risk-bar-wrap">
+      <div class="risk-bar-track">
+        <div class="risk-bar-fill fill-high" style="width:94%"></div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="ai-tag"><div class="ai-dot"></div> AI Explanation</div>
+      <p class="ai-explanation">
+        This email exhibits multiple hallmarks of a credential-harvesting phishing attack. The sender domain <strong style="color:#e2eaff">support-paypa1.com</strong> uses a character substitution ("1" for "l") to impersonate PayPal — a classic homograph spoofing technique. The subject line weaponises urgency to suppress critical thinking and rush the recipient into clicking. The email body contains an unsolicited embedded link pointing to a domain registered just 11 days ago with no HTTPS certificate. Additionally, the "From" display name ("PayPal Security") intentionally differs from the actual sending address. SPF and DKIM checks both failed, confirming the message did not originate from PayPal's authorised mail servers. No legitimate payment processor sends account alerts from third-party domains.
+      </p>
+
+      <div class="signals-title">Detection Signals</div>
+      <div class="signals-grid">
+        <div class="signal-chip"><div class="dot dot-red"></div> Homograph domain spoofing</div>
+        <div class="signal-chip"><div class="dot dot-red"></div> SPF / DKIM failed</div>
+        <div class="signal-chip"><div class="dot dot-red"></div> Urgency manipulation</div>
+        <div class="signal-chip"><div class="dot dot-red"></div> Link mismatch detected</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> Domain registered 11 days ago</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> No HTTPS on linked URL</div>
+      </div>
+
+      <div class="card-divider"></div>
+      <div class="card-actions">
+        <button class="btn btn-danger">🗑 Move to Spam</button>
+        <button class="btn btn-danger">🚫 Block Sender</button>
+        <button class="btn btn-ghost">👁 View Raw Email</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── EMAIL 2 — MEDIUM ─────────────────── -->
+  <div class="section-label">Medium risk</div>
+
+  <div class="email-card med">
+    <div class="card-header">
+      <div class="sender-avatar avatar-orange">LT</div>
+      <div class="email-meta">
+        <div class="email-subject">You've Won a Free iPhone 16 Pro — Claim in 24 Hours!</div>
+        <div class="email-from">lottery-team@winprize-global.net <span>· Yesterday</span></div>
+      </div>
+      <div class="risk-badge">
+        <div class="risk-pct med">71%</div>
+        <div class="risk-label-pill pill-med">Medium Risk</div>
+      </div>
+    </div>
+
+    <div class="risk-bar-wrap">
+      <div class="risk-bar-track">
+        <div class="risk-bar-fill fill-med" style="width:71%"></div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="ai-tag"><div class="ai-dot"></div> AI Explanation</div>
+      <p class="ai-explanation">
+        This message follows a well-documented advance-fee and prize scam pattern. The promise of a high-value reward (iPhone 16 Pro) with no prior contest entry is a primary social engineering signal. The 24-hour deadline creates artificial scarcity. The sender domain <strong style="color:#e2eaff">winprize-global.net</strong> does not correspond to any known brand or company; a WHOIS lookup shows the domain was registered via a privacy-masked registrar 3 weeks ago. While SPF passes (the email is technically "from" its stated domain), no legitimate prize distribution company operates from a .net domain with no web presence. The email also requests personal identification and a "processing fee," a definitive indicator of an advance-fee scam.
+      </p>
+
+      <div class="signals-title">Detection Signals</div>
+      <div class="signals-grid">
+        <div class="signal-chip"><div class="dot dot-orange"></div> Unsolicited prize claim</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> Requests personal info</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> Advance-fee language</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> Unknown sender domain</div>
+        <div class="signal-chip"><div class="dot dot-blue"></div> SPF passed (low trust)</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> 24-hour pressure window</div>
+      </div>
+
+      <div class="card-divider"></div>
+      <div class="card-actions">
+        <button class="btn btn-danger">🗑 Move to Spam</button>
+        <button class="btn btn-ghost">👁 View Raw Email</button>
+        <button class="btn btn-accent">✅ Mark as Safe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── EMAIL 3 — LOW / BORDERLINE ─────────────────── -->
+  <div class="section-label">Borderline · Low risk</div>
+
+  <div class="email-card low">
+    <div class="card-header">
+      <div class="sender-avatar avatar-green">NL</div>
+      <div class="email-meta">
+        <div class="email-subject">Exclusive Member Offer — 60% Off This Weekend Only</div>
+        <div class="email-from">offers@newsletter.shopzone-deals.com <span>· 3 days ago</span></div>
+      </div>
+      <div class="risk-badge">
+        <div class="risk-pct low">28%</div>
+        <div class="risk-label-pill pill-low">Low Risk</div>
+      </div>
+    </div>
+
+    <div class="risk-bar-wrap">
+      <div class="risk-bar-track">
+        <div class="risk-bar-fill fill-low" style="width:28%"></div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="ai-tag"><div class="ai-dot"></div> AI Explanation</div>
+      <p class="ai-explanation">
+        This email is flagged at low confidence as potentially misleading promotional content. The sending domain <strong style="color:#e2eaff">shopzone-deals.com</strong> is a subdomain mailer, which is commonly used by legitimate e-commerce platforms but can also be abused. The email passed SPF and DKIM checks. However, the CTA button links to a redirect chain with two intermediary domains before reaching the final destination — a pattern sometimes used to disguise final landing pages from spam filters. No explicit request for sensitive information was detected. The offer language ("exclusive," "this weekend only") is aggressive but within normal marketing parameters. Overall risk is low but the redirect chain warrants caution before clicking.
+      </p>
+
+      <div class="signals-title">Detection Signals</div>
+      <div class="signals-grid">
+        <div class="signal-chip"><div class="dot dot-green"></div> SPF + DKIM passed</div>
+        <div class="signal-chip"><div class="dot dot-green"></div> No credential request</div>
+        <div class="signal-chip"><div class="dot dot-orange"></div> Multi-hop redirect chain</div>
+        <div class="signal-chip"><div class="dot dot-blue"></div> Known mailer subdomain</div>
+        <div class="signal-chip"><div class="dot dot-green"></div> No attachment</div>
+      </div>
+
+      <div class="card-divider"></div>
+      <div class="card-actions">
+        <button class="btn btn-accent">✅ Mark as Safe</button>
+        <button class="btn btn-ghost">👁 View Raw Email</button>
+        <button class="btn btn-danger">🗑 Move to Spam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>🛡️ Powered by Claude AI · InboxGuard v1.0 · Analysis is advisory only</span>
+  </footer>
+
+</div>
+</body>
+</html>
